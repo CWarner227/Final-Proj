@@ -1,8 +1,7 @@
 # TaskPulse
 
-**GitHub Repository URL** — [Add the GitHub repository URL after publishing]
+**GitHub Repository URL** — [https://github.com/CWarner227/Final-Proj]
 
-**Canvas Video Link** — [Add the Canvas demonstration video link after submission]
 
 TaskPulse is an AI-powered task management application that analyzes task sentiment, determines priority, and recommends actionable next steps.
 
