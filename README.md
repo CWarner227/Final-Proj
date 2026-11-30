@@ -23,11 +23,11 @@ TaskPulse is an AI-powered task management application that analyzes task sentim
 
 ## How to Run Locally
 
-1. Replace `YOUR_USERNAME` with the account hosting the repository, then clone it.
+1. Replace `CWarner227` with the account hosting the repository, then clone it.
 
    ```sh
-   git clone https://github.com/YOUR_USERNAME/taskpulse.git
-   cd taskpulse
+   git clone https://github.com/CWarner227/Final-Proj.git
+   cd Final-Proj
    ```
 
 2. Copy the configuration template.
@@ -44,7 +44,10 @@ TaskPulse is an AI-powered task management application that analyzes task sentim
    cp .env.example .env
    ```
 
-3. Obtain a Gemini API key through [Google AI Studio](https://aistudio.google.com/app/apikey). Open `.env` in a text editor and paste the key after `GEMINI_API_KEY=`. Keep `GEMINI_MODEL=gemini-3.1-flash-lite`, `AI_MODE=real`, and `MONGO_URI=mongodb://mongo:27017/taskpulse` for the standard setup. Task management works with the API key blank. Set `AI_MODE=mock` for the labeled offline demo.
+3. Obtain a Gemini API key through [Google AI Studio](https://aistudio.google.com/app/apikey). Open `.env` in a text editor and paste the key after `GEMINI_API_KEY=`. Keep `GEMINI_MODEL=gemini-3.1-flash-lite`, `AI_MODE=real`, and `MONGO_URI=mongodb://mongo:27017/taskpulse` for the standard setup. 
+
+Task management works with the API key blank. Set `AI_MODE=mock` for the labeled offline demo.
+
 4. Start Docker Desktop or Docker Engine, then run:
 
    ```sh
