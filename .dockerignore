@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+credentials.ini
+credential.ini
+.venv
+**/__pycache__
+.pytest_cache
+.serena
+.verification

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskPulse | Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body data-ai-mode="{{ ai_mode }}">
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <nav class="navigation" aria-label="Main navigation">
+        <a class="brand" href="#main">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          TaskPulse
+        </a>
+        <a class="nav-link" href="#main" aria-current="page">Dashboard</a>
+      </nav>
+      <div class="actions">
+        <button id="open-import" class="button" type="button"><span aria-hidden="true">⇧</span> Import Tasks</button>
+        <button id="open-add" class="button primary" type="button"><span aria-hidden="true">＋</span> Add Task</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="layout" tabindex="-1">
+    <div class="page-heading">
+      <div>
+        <h1>Task dashboard</h1>
+        <p>See what’s on your plate and choose what to tackle next.</p>
+      </div>
+      <time id="today"></time>
+    </div>
+
+    {% if ai_mode == 'mock' %}
+      <p class="notice mode-notice">Mock AI mode is active. Analysis uses offline sample results.</p>
+    {% elif not ai_configured %}
+      <p class="notice mode-notice">Gemini analysis is unavailable until a Gemini API key is configured.</p>
+    {% endif %}
+
+    <section class="summary" aria-label="Task summary">
+      <article class="stat">
+        <div class="stat-icon icon-total" aria-hidden="true">≡</div><div><h2>Total tasks</h2><p id="total">–</p></div>
+      </article>
+      <article class="stat">
+        <div class="stat-icon icon-pending" aria-hidden="true">◷</div><div><h2>Pending</h2><p id="pending">–</p></div>
+      </article>
+      <article class="stat">
+        <div class="stat-icon icon-completed" aria-hidden="true">✓</div><div><h2>Completed</h2><p id="completed">–</p></div>
+      </article>
+      <article class="stat">
+        <div class="stat-icon icon-priority" aria-hidden="true">!</div><div><h2>High priority</h2><p id="high-priority">–</p></div>
+      </article>
+    </section>
+
+    <div class="insights">
+      <section class="panel focus-panel" aria-labelledby="focus-heading">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">↗</span><h2 id="focus-heading">What Should I Do Next?</h2></div>
+        <div id="recommendation" aria-live="polite"><p class="muted">Loading recommendation…</p></div>
+      </section>
+      <section class="panel sentiment-panel" aria-labelledby="sentiment-heading">
+        <div class="section-heading"><h2 id="sentiment-heading">Sentiment overview</h2></div>
+        <p id="sentiment-summary" class="muted">Loading sentiment data…</p>
+        <div class="sentiment-chart" id="sentiment-chart"></div>
+      </section>
+    </div>
+
+    <section class="panel task-panel" aria-labelledby="tasks-heading">
+      <div class="panel-heading">
+        <div><h2 id="tasks-heading">Tasks</h2><p id="table-count" class="muted">Loading tasks…</p></div>
+        <button class="button" id="analyze-all" type="button" aria-describedby="ai-disclosure"><span aria-hidden="true">✦</span> Analyze pending</button>
+      </div>
+      <div class="filters" aria-label="Task filters">
+        <label>Status
+          <select id="filter-status">
+            <option value="">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option>
+          </select>
+        </label>
+        <label>Priority
+          <select id="filter-priority">
+            <option value="">All priorities</option><option value="critical">Critical</option><option value="high">High</option>
+            <option value="medium">Medium</option><option value="low">Low</option>
+          </select>
+        </label>
+        <label>Sentiment
+          <select id="filter-sentiment">
+            <option value="">All sentiments</option><option value="positive">Positive</option><option value="neutral">Neutral</option>
+            <option value="negative">Negative</option><option value="mixed">Mixed</option><option value="unanalysed">Unanalyzed</option>
+          </select>
+        </label>
+        <label class="sort-filter">Sort by
+          <select id="filter-sort">
+            <option value="priority">Highest priority</option><option value="due_date">Soonest due</option>
+            <option value="created_at">Newest first</option><option value="title">Task title</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap" id="table-wrap" hidden>
+        <table>
+          <thead><tr><th scope="col">Task</th><th scope="col">Due date</th><th scope="col">Sentiment</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="task-list"></tbody>
+        </table>
+      </div>
+      <div id="task-empty" class="table-empty" hidden></div>
+      <p id="ai-disclosure" class="disclosure">
+        {% if ai_mode == 'mock' %}Mock analysis runs locally using sample results.
+        {% else %}When you request analysis, task details including descriptions are sent to Google Gemini.{% endif %}
+      </p>
+    </section>
+  </main>
+
+  <dialog id="task-dialog" aria-labelledby="task-dialog-title">
+    <form id="task-form" class="dialog-frame">
+      <div class="dialog-heading">
+        <h2 id="task-dialog-title">Add Task</h2>
+        <button class="button icon-button" type="button" data-close aria-label="Close task form">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="full">Title <span class="required">*</span><input id="task-title" name="title" required maxlength="200" autofocus></label>
+        <label class="full">Description<textarea name="description" rows="3" maxlength="4000"></textarea></label>
+        <label>Due date<input type="date" name="due_date" max="9999-12-31"></label>
+        <label>Estimated minutes<input type="number" name="estimated_minutes" min="1" max="10080" step="1"></label>
+        <label>Category<input name="category" maxlength="80"></label>
+        <label>Priority
+          <select name="priority_override">
+            <option value="">Use calculated priority</option><option value="critical">Critical</option>
+            <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </select>
+        </label>
+        <label class="full" id="status-field" hidden>Status
+          <select name="status"><option value="pending">Pending</option><option value="completed">Completed</option></select>
+        </label>
+      </div>
+      <p id="task-form-error" class="error-text" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button" type="button" data-close>Cancel</button>
+        <button class="button primary" type="submit">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="details-dialog" aria-labelledby="details-title">
+    <div class="dialog-frame">
+      <div class="dialog-heading">
+        <h2 id="details-title">Task details</h2>
+        <button class="button icon-button" type="button" data-close aria-label="Close task details" autofocus>×</button>
+      </div>
+      <div id="details-content"></div>
+      <div class="dialog-actions" id="details-actions"></div>
+    </div>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-heading">
+    <form id="import-form" class="dialog-frame">
+      <div class="dialog-heading">
+        <h2 id="import-heading">Import Tasks</h2>
+        <button class="button icon-button" type="button" data-close aria-label="Close import">×</button>
+      </div>
+      <div class="segmented" aria-label="Import method">
+        <button id="paste-mode" type="button" aria-pressed="true">Paste a list</button>
+        <button id="file-mode" type="button" aria-pressed="false">Upload a file</button>
+      </div>
+      <div id="paste-fields">
+        <label for="import-text">One task per line</label>
+        <textarea id="import-text" rows="5" placeholder="Submit project outline&#10;Review lecture notes" maxlength="12000"></textarea>
+      </div>
+      <div id="file-fields" hidden>
+        <label for="import-file">Task file</label>
+        <input id="import-file" type="file" accept=".txt,.csv">
+        <p class="muted">Use UTF-8 TXT or CSV, up to 512 KiB. Only the <code>title</code> column is required in CSV.</p>
+      </div>
+      <p class="muted import-help">Up to 50 tasks per import. Download a sample <a href="{{ url_for('example', filename='sample_tasks.txt') }}">TXT</a> or <a href="{{ url_for('example', filename='sample_tasks.csv') }}">CSV</a>.</p>
+      <section id="import-preview" class="import-preview" aria-labelledby="preview-heading" hidden>
+        <h3 id="preview-heading"></h3>
+        <ol id="preview-list"></ol>
+        <label class="check-label"><input id="analyze-imported" type="checkbox"> Analyze these tasks after saving</label>
+        <p class="muted">
+          {% if ai_mode == 'mock' %}Mock analysis runs locally.
+          {% else %}Analysis sends task details, including descriptions, to Google Gemini.{% endif %}
+        </p>
+      </section>
+      <p id="import-error" class="error-text" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button" type="button" data-close>Cancel</button>
+        <button class="button" id="preview-button" type="submit">Preview tasks</button>
+        <button class="button primary" id="confirm-import" type="button" disabled>Save tasks</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-heading">
+    <div class="dialog-frame">
+      <div class="dialog-heading"><h2 id="delete-heading">Delete task?</h2></div>
+      <p id="delete-caption"></p>
+      <p id="delete-error" class="error-text" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button" type="button" data-close autofocus>Cancel</button>
+        <button class="button danger" id="confirm-delete" type="button">Delete task</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast" hidden></div>
+  </div>
+</body>
+</html>

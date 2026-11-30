@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+credentials.ini
+credential.ini
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.serena/
+.verification/
